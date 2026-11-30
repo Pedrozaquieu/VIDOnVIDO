@@ -1,0 +1,5 @@
+[functions.quick-processor]
+entrypoint = "./functions/tmdb-proxy/index.ts"
+# Public read-only movie metadata; no account/database operations.
+# Publishable keys are not JWTs. Authenticated account endpoints must validate users.
+verify_jwt = false
