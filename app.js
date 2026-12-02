@@ -167,7 +167,7 @@ function renderSocial(){
  $('#main').innerHTML='<section class="social-wip"><span class="eyebrow">VIDOnVIDO / SOCIAL</span><div class="wip-word">WiP<span>✦</span></div><h1>O cinema fica melhor<br>em boa companhia.</h1><p>Work in progress · Estamos preparando este espaço.</p><button data-view="catalog">Voltar ao catálogo</button></section>';
 }
 function playlistHeading(p){
- return '<div class="playlist-heading"><div><span class="eyebrow">'+(p._shared?'PLAYLIST COMPARTILHADA':'MINHA PLAYLIST')+'</span><h1>'+esc(p.name)+'</h1><p>'+p.items.length+' títulos · '+(p._shared?'Salve uma cópia independente ou escolha filmes para seu catálogo.':'Uma seleção com a sua assinatura.')+'</p></div><div class="actions"><button id="exit-playlist">Minhas playlists</button>'+(p._shared?'<button class="primary" id="copy-playlist">Salvar uma cópia</button>':'<button data-share-list="'+p.id+'">Compartilhar link</button><button data-edit-list="'+p.id+'">Editar nome</button>')+'<button id="playlist-add-all">Adicionar todos ao catálogo</button><button id="playlist-add-selected">Adicionar selecionados ao catálogo</button></div></div>';
+ return '<div class="playlist-heading"><div><span class="eyebrow">'+(p._shared?'PLAYLIST COMPARTILHADA':'MINHA PLAYLIST')+'</span><h1>'+esc(p.name)+'</h1><p>'+p.items.length+' títulos · '+(p._shared?'Salve uma cópia independente ou escolha filmes para seu catálogo.':'Uma seleção com a sua assinatura.')+'</p></div><div class="actions"><button id="exit-playlist">Minhas playlists</button>'+(p._shared?'<button class="primary" id="copy-playlist">Salvar uma cópia</button>':'<button class="primary" id="playlist-find-films">＋ Adicionar filmes</button><button data-share-list="'+p.id+'">Compartilhar link</button><button data-edit-list="'+p.id+'">Editar nome</button>')+'<button id="playlist-add-all">Adicionar todos ao catálogo</button><button id="playlist-add-selected">Adicionar selecionados ao catálogo</button></div></div>';
 }
 function sharedPayload(p){return cleanPlaylist({...p,movies:playlistMovies(p)});}
 function persistShareOwners(){localStorage.setItem('vnv-share-owners',JSON.stringify(shareOwners));}
@@ -192,7 +192,11 @@ async function sharePlaylist(p){
  owner.signature=JSON.stringify(payload);persistShareOwners();
  const url=location.origin+location.pathname+'#playlist='+owner.id;
  openSmall('<h2>Uma seleção para compartilhar.</h2><p>Quem abrir pode ver os filmes, adicionar ao catálogo ou salvar uma cópia independente. Qualquer pessoa com este link poderá visualizar a lista.</p><label>Link da playlist<input id="playlist-link" readonly value="'+esc(url)+'"></label><div class="actions"><button class="primary" id="copy-playlist-link">Copiar link</button></div><p class="note">O link acompanha suas alterações. As cópias salvas por outras pessoas são independentes.</p>');
- $('#copy-playlist-link').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copiado.');}catch{$('#playlist-link').select();toast('Selecione e copie o link acima.');}};
+ $('#copy-playlist-link').onclick=async e=>{
+ const button=e.currentTarget;
+ try{await navigator.clipboard.writeText(url);button.textContent='✓ Copiado!';button.setAttribute('aria-label','Link copiado');}
+ catch{button.textContent='Copie o link acima';$('#playlist-link')?.select();}
+ };
 }
 async function revokeShared(id){
  const owner=shareOwners[id];if(!owner)return;if(!owner.signature){delete shareOwners[id];persistShareOwners();return;}
@@ -243,3 +247,39 @@ document.addEventListener('click',async e=>{
 });
 window.addEventListener('hashchange',openSharedLink);
 openSharedLink();
+
+function findFilmsForPlaylist(){
+ const p=currentPlaylist();
+ if(!p||p._shared)return;
+ openSmall('<h2>Adicionar filmes</h2><p>Escolha títulos para “'+esc(p.name)+'”. Seu catálogo pessoal não será alterado.</p><form id="playlist-film-search"><label>Buscar no TMDB<input name="query" id="playlist-film-query" type="search" maxlength="200" placeholder="Nome do filme ou série" required></label><div class="actions"><button class="primary" type="submit">Buscar</button></div></form><p id="playlist-film-feedback" role="status" aria-live="polite"></p><div id="playlist-film-results"></div>');
+ const form=$('#playlist-film-search'),results=$('#playlist-film-results'),feedback=$('#playlist-film-feedback');
+ let generation=0;
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const query=$('#playlist-film-query').value.trim();if(!query)return;
+  const run=++generation;
+  feedback.textContent='Buscando títulos…';results.innerHTML='';
+  try{
+   const response=await search(query,'multi',1,true);
+   if(run!==generation||!results.isConnected||!$('#small').open)return;
+   feedback.textContent=response.items.length?'Clique em um título para adicioná-lo à playlist.':'Nenhum título encontrado. Tente outro nome.';
+   results.innerHTML=response.items.map((m,i)=>'<button type="button" class="result-pick" data-film-index="'+i+'" '+(p.items.includes(key(m))?'disabled':'')+'>'+(image(m.poster)?'<img src="'+image(m.poster,'w185')+'" alt="">':'')+'<span>'+esc(m.title)+'<small style="display:block">'+(m.year||'Sem ano')+' · '+(m.type==='tv'?'Série':'Filme')+' · <span class="film-add-label">'+(p.items.includes(key(m))?'Já na playlist':'Adicionar')+'</span></small></span></button>').join('');
+   results.querySelectorAll('[data-film-index]').forEach(button=>button.onclick=()=>{
+    const current=db.playlists.find(x=>x.id===p.id);
+    if(!current){feedback.textContent='Esta playlist não está mais disponível.';return;}
+    const m=response.items[Number(button.dataset.filmIndex)],k=key(m);
+    if(current.items.includes(k)){button.disabled=true;return;}
+    const previousItems=[...current.items],previousMovies=[...(current.movies||[])];
+    current.items.push(k);(current.movies??=[]).push(publicMovie(m));
+    if(!save()){current.items=previousItems;current.movies=previousMovies;feedback.textContent='Não foi possível salvar. Libere espaço ou exporte um backup antes de tentar novamente.';return;}
+    button.disabled=true;button.querySelector('.film-add-label').textContent='✓ Adicionado';
+    feedback.textContent=m.title+' adicionado à playlist.';
+    render();
+   });
+  }catch(err){if(run===generation&&feedback.isConnected)feedback.textContent=err.message;}
+ };
+ $('#playlist-film-query').focus();
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('#playlist-find-films'))findFilmsForPlaylist();
+});
