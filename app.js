@@ -13,6 +13,7 @@ let f={q:'',type:'',status:'',genre:'',from:'',to:'',rating:'',sort:'recent'};
 let bulk={rows:[],running:false,stop:false,text:'',kind:'multi'};
 let displayMode='5';try{const stored=localStorage.getItem('vnv-display');if(['5','3','1','13'].includes(stored))displayMode=stored;}catch{}
 let sharedPlaylist=null;let shareOwners={};try{shareOwners=JSON.parse(localStorage.getItem('vnv-share-owners')||'{}');}catch{};let shareQueue=Promise.resolve();
+let navbarPinned=true;try{navbarPinned=localStorage.getItem('vnv-navbar-pinned')!=='false';}catch{}
 const detailCache=new Map();let detailVersion=0;
 function toast(t){$('#toast').textContent=t;$('#toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').style.display='none',4500);}
 function save(){try{localStorage.setItem('vnv-data',JSON.stringify(db));queueSharedUpdates();return true;}catch{toast('Não foi possível salvar neste navegador. Exporte um backup agora.');return false;}}
@@ -24,10 +25,10 @@ async function enrich(m){const k=key(m);if(detailCache.has(k))return {...m,...de
 async function add(m,status='unseen'){if(db.items.some(x=>key(x)===key(m)))return false;let full=m;try{full=await enrich(m);}catch{/* Search metadata is sufficient; details can be retried later. */}if(db.items.some(x=>key(x)===key(m)))return false;db.items.push({...full,status,added:Date.now(),personalRating:null});save();return true;}
 function original(m){if(m.romanized)return m.romanized;if(m.language==='ja'&&/[\u3040-\u30ff\u3400-\u9fff]/u.test(m.original))return 'Título romanizado não disponível';return m.original===m.title?'':m.original;}
 function card(m){const k=key(m),saved=db.items.find(x=>key(x)===k),data=saved||m;return `<article class="card" data-key="${k}"><div class="card-art">${selectMode?`<input class="pick" type="checkbox" aria-label="Selecionar ${esc(m.title)}" ${selected.has(k)?'checked':''}>`:''}<button class="poster" data-action="detail" aria-label="Ver detalhes de ${esc(m.title)}">${image(m.poster)?`<img loading="lazy" src="${image(m.poster)}" alt="Pôster de ${esc(m.title)}">`:`<span class="fallback">${displayMode==='13'?'◇':esc(m.title)}</span>`}${saved?`<span class="badge">${saved.status==='seen'?'✓ ':''}${statuses[saved.status]}</span>`:''}</button></div><button class="card-menu" data-action="menu" aria-label="Opções de ${esc(m.title)}">⋯</button><div class="card-info"><h3>${esc(m.title)}</h3><div class="original">${esc(original(data))}</div><div class="card-meta"><span>${m.year||'Sem ano'} / ${m.anime?'ANIME':m.type==='tv'?'SÉRIE':'FILME'}</span><span class="rating">★ ${m.rating?m.rating.toFixed(1):'—'} TMDB</span></div>${displayMode==='1'?`<div class="row-facts">${data.runtime?`<span>${data.runtime} min</span>`:''}${data.seasons?`<span>${data.seasons} temporadas</span>`:''}${data.genres.map(g=>genres[g]).filter(Boolean).map(g=>`<span>${esc(g)}</span>`).join('')}${saved?`<span>${statuses[saved.status]}</span>`:''}${saved?.personalRating!=null?`<span>Minha nota: ${saved.personalRating}/10</span>`:''}</div><p class="row-synopsis">${esc(data.overview||'Sinopse em português não disponível.')}</p><div class="actions"><button data-action="detail">${selectMode?'Selecionar título':'Ver detalhes'}</button><button data-action="menu">Mais opções ⋯</button></div>`:''}</div></article>`;}
-function displayControls(){const values=['1','3','5','13'];return `<div class="density-control"><button type="button" id="density-toggle" aria-expanded="false" aria-controls="density-panel" aria-label="Quantidade de pôsteres por linha: ${displayMode}"><span id="density-number">${displayMode}</span><span class="density-chevron" aria-hidden="true"></span></button><div id="density-panel" hidden><span class="density-title">Pôsteres por linha</span><div class="density-track"><input id="density-range" type="range" min="0" max="3" step="1" value="${values.indexOf(displayMode)}" aria-label="Pôsteres por linha" aria-orientation="vertical" aria-valuetext="${displayMode==='1'?'Lista detalhada':displayMode+' pôsteres por linha'}"><div class="density-stops">${[...values].reverse().map(v=>`<button type="button" data-density="${v}" aria-label="${v==='1'?'Lista detalhada':v+' pôsteres por linha'}">${v}</button>`).join('')}</div></div><span class="density-hint">1 · lista detalhada<br>13 · só pôsteres</span></div></div>`;}
+function displayControls(){const values=['1','3','5','13'];return `<div class="density-control"><button type="button" id="density-toggle" aria-expanded="false" aria-controls="density-panel" aria-label="Quantidade de pôsteres por linha: ${displayMode}"><span id="density-number">${displayMode}</span><span class="density-chevron" aria-hidden="true"></span></button><div id="density-panel" hidden><div class="density-track"><input id="density-range" type="range" min="0" max="3" step="1" value="${values.indexOf(displayMode)}" aria-label="Pôsteres por linha" aria-orientation="vertical" aria-valuetext="${displayMode==='1'?'Lista detalhada':displayMode+' pôsteres por linha'}"><div class="density-stops">${[...values].reverse().map(v=>`<button type="button" data-density="${v}" data-tip="${v==='1'?'1 · Lista detalhada':v==='13'?'13 · Só pôsteres':v+' pôsteres por linha'}" aria-label="${v==='1'?'Lista detalhada':v==='13'?'13 · Só pôsteres':v+' pôsteres por linha'}">${v}</button>`).join('')}</div></div></div></div>`;}
 function changeDisplay(mode){
  if(!['5','3','1','13'].includes(mode))return;
- const oldY=window.scrollY,bar=$('.catalog-controls'),edge=bar?bar.getBoundingClientRect().bottom:0;
+ const oldY=window.scrollY,bar=$('.catalog-controls'),edge=Math.max(0,bar?bar.getBoundingClientRect().bottom:0);
  const anchor=$$('#results .card').find(el=>el.getBoundingClientRect().bottom>edge);
  const rect=anchor?.getBoundingClientRect();
  const anchored=rect&&oldY>0&&$('#results').getBoundingClientRect().top<edge;
@@ -38,7 +39,7 @@ function changeDisplay(mode){
  collection();
  const restore=()=>{
   const target=anchored?$$('#results .card').find(el=>el.dataset.key===anchorKey):null;
-  if(target){const r=target.getBoundingClientRect();const bottom=$('.catalog-controls')?.getBoundingClientRect().bottom||0;window.scrollTo({top:Math.max(0,window.scrollY+r.top-bottom+hiddenFraction*r.height),behavior:'instant'});}
+  if(target){const r=target.getBoundingClientRect();const bottom=Math.max(0,$('.catalog-controls')?.getBoundingClientRect().bottom||0);window.scrollTo({top:Math.max(0,window.scrollY+r.top-bottom+hiddenFraction*r.height),behavior:'instant'});}
   else window.scrollTo({top:oldY,behavior:'instant'});
  };
  restore();requestAnimationFrame(restore);
@@ -47,7 +48,7 @@ function resetCatalogScroll(){window.scrollTo({top:0,behavior:'instant'});}
 
 function heading(title,subtitle,action=''){return `<div class="heading"><div><div class="eyebrow">VIDOnVIDO / ARQUIVO PESSOAL</div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;}
 function opts(values,current){return Object.entries(values).sort(([a],[b])=>a===''?-1:b===''?1:0).map(([k,v])=>`<option value="${esc(k)}" ${current===k?'selected':''}>${esc(v)}</option>`).join('');}
-function filters(){return `<form id="filters" class="toolbar"><input aria-label="Buscar título" name="q" type="search" value="${esc(f.q)}" placeholder="${view==='catalog'?'Buscar no acervo…':'Buscar no TMDB…'}"><select name="type" aria-label="Tipo de produção">${opts({'':'Tudo',movie:'Filmes',tv:'Séries',anime:'Animes'},f.type)}</select><select name="status" aria-label="Status">${opts({'':'Todos os status',...statuses},f.status)}</select><select name="genre" aria-label="Gênero">${opts({'':'Todos os gêneros',...genres},f.genre)}</select><select name="sort" aria-label="Ordenar">${opts({recent:'Adicionados recentemente',az:'Título: A–Z',za:'Título: Z–A',new:'Mais novos',old:'Mais antigos',rating:'Maior nota TMDB'},f.sort)}</select><button type="button" id="clear-filters" aria-label="Limpar filtros">↺</button>${displayControls()}</form>`;}
+function filters(){return `<form id="filters" class="toolbar"><a class="brand nav-brand" href="#" aria-label="VnV · início">V<span>n</span>V</a><input aria-label="Buscar título" name="q" type="search" value="${esc(f.q)}" placeholder="${view==='catalog'?'Buscar no acervo…':'Buscar no TMDB…'}"><select name="type" aria-label="Tipo de produção">${opts({'':'Tudo',movie:'Filmes',tv:'Séries',anime:'Animes'},f.type)}</select><select name="status" aria-label="Status">${opts({'':'Todos os status',...statuses},f.status)}</select><select name="genre" aria-label="Gênero">${opts({'':'Todos os gêneros',...genres},f.genre)}</select><select name="sort" aria-label="Ordenar">${opts({recent:'Adicionados recentemente',az:'Título: A–Z',za:'Título: Z–A',new:'Mais novos',old:'Mais antigos',rating:'Maior nota TMDB'},f.sort)}</select><button type="button" id="clear-filters" aria-label="Limpar filtros">↺</button>${displayControls()}${pinControl()}</form>`;}
 function currentPlaylist(){return activePlaylist==='shared'?sharedPlaylist:db.playlists.find(p=>p.id===activePlaylist);}
 function playlistMovies(p){return p.items.map(k=>db.items.find(m=>key(m)===k)||p.movies?.find(m=>key(m)===k)).filter(Boolean).map(m=>({...publicMovie(m),status:db.items.find(x=>key(x)===key(m))?.status||'unseen',added:db.items.find(x=>key(x)===key(m))?.added||0}));}
 function baseItems(){return activePlaylist?playlistMovies(currentPlaylist()||{items:[]}):db.items;}
@@ -72,7 +73,7 @@ function render(){
   const intro=isCatalog?'':heading(view==='discover'?'Fora do óbvio.':'No seu universo.',view==='discover'?'Explore o catálogo do TMDB e escolha o que merece entrar no seu.':'Sugestões a partir dos seus títulos salvos; suas notas ajudam a escolher as referências.',`<button class="primary" data-view="discover">＋ Explorar títulos</button>`);
   const connect=!backend.enabled&&!token&&!isCatalog?`<div class="hero"><div class="eyebrow">CONECTE SEU CATÁLOGO</div><h2>Milhares de histórias. A sua seleção.</h2><p>Conecte o TMDB uma vez para buscar capas, sinopses e títulos. Seu acervo fica salvo neste navegador, sem criar conta no VnV.</p><button data-view="settings">Conectar ao TMDB</button></div>`:'';
   const playlist=p?playlistHeading(p):'';
-  main.innerHTML=intro+connect+playlist+'<section class="catalog-controls" aria-label="Filtros e visualização">'+filters()+`</section><div class="meta-line"><span id="count"></span><div class="view-tools"><button id="select-mode">${selectMode?'Concluir seleção':'Selecionar vários'}</button></div></div><div class="grid" id="results"></div><div class="row-end"><button id="more" hidden>Carregar mais</button></div>`;
+  main.innerHTML=intro+connect+playlist+'<section class="catalog-controls'+(navbarPinned?'':' is-unpinned')+'" aria-label="Filtros e visualização">'+filters()+`</section><div class="meta-line"><span id="count"></span><div class="view-tools"><button id="select-mode">${selectMode?'Concluir seleção':'Selecionar vários'}</button></div></div><div class="grid" id="results"></div><div class="row-end"><button id="more" hidden>Carregar mais</button></div>`;
   collection();
  }else if(view==='recommend')renderSocial();else if(view==='bulk')renderBulk();else if(view==='playlists')renderPlaylists();else renderSettings();
 }
@@ -329,4 +330,15 @@ document.addEventListener('input',e=>{
  clearTimeout(remoteSearchTimer);requestId++;
  const form=e.target.form;
  remoteSearchTimer=setTimeout(()=>{if(view==='discover'&&form===$('#filters'))applyLiveFilters();},350);
+});
+
+function pinDescription(){return navbarPinned?'Desafixar barra: deixar no início da página':'Fixar barra: acompanhar a rolagem';}
+function pinControl(){return '<button type="button" id="navbar-pin" aria-pressed="'+navbarPinned+'" aria-label="'+pinDescription()+'" data-tip="'+pinDescription()+'"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 7 4 4v2H6v-2l4-4-1-7Z"/><path d="M12 16v5"/></svg></button>';}
+document.addEventListener('click',e=>{
+ const pin=e.target.closest('#navbar-pin');if(!pin)return;
+ navbarPinned=!navbarPinned;
+ $('.catalog-controls')?.classList.toggle('is-unpinned',!navbarPinned);
+ pin.setAttribute('aria-pressed',String(navbarPinned));
+ pin.setAttribute('aria-label',pinDescription());pin.dataset.tip=pinDescription();
+ try{localStorage.setItem('vnv-navbar-pinned',String(navbarPinned));}catch{toast('Preferência alterada, mas não foi possível salvá-la neste navegador.');}
 });
