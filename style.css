@@ -269,3 +269,12 @@ footer span:last-child{margin-left:auto;white-space:nowrap;color:#c8bccf}
  footer{padding:24px 16px;gap:16px}footer span:nth-child(2){max-width:calc(100% - 100px)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.social-wip{min-height:65vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:5vw 0;max-width:900px}
+.wip-word{font:400 clamp(6rem,18vw,14rem)/1 var(--display);color:var(--gold);letter-spacing:-.04em}
+.wip-word span{font-size:.35em;color:var(--purple);display:inline-block;vertical-align:top;margin:.3em}
+.social-wip h1{font-size:clamp(2rem,4vw,3.6rem);margin:28px 0 16px}
+.playlist-heading{align-items:flex-start;flex-wrap:wrap}
+.playlist-heading>div:first-child{flex:1;min-width:220px}
+.playlist-heading>.actions{max-width:540px}
+.playlist-heading p{font-size:.875rem;max-width:650px;margin:12px 0}

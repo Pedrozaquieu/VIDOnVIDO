@@ -19,3 +19,28 @@ test('fuzzy browsing does not weaken automatic import matching',()=>{
  assert.equal(exactMatch(movies,{query:'pode sem limite',year:2012}),null);
  assert.equal(exactMatch(movies,{query:'Poder sem Limites',year:2013}),null);
 });
+
+import {publicMovie,cleanPlaylist} from './playlists.mjs';
+test('legacy playlists keep independent movie snapshots after catalog removal',()=>{
+ const migrated=validateBackup({version:1,items:[a],playlists:[{id:'p',name:'Test',items:['movie:1']}]});
+ migrated.items=[];
+ const restored=validateBackup(migrated);
+ assert.equal(restored.playlists[0].movies[0].title,'Duna');
+ assert.deepEqual(restored.playlists[0].items,['movie:1']);
+ assert.equal(restored.items.length,0);
+});
+test('public playlist data excludes personal state, ratings and unknown fields',()=>{
+ const p=cleanPlaylist({name:'Test',movies:[{...a,personalRating:10,email:'private@example.test',ownerKey:'private'}]});
+ assert.equal(p.movies[0].status,undefined);
+ assert.equal(p.movies[0].personalRating,undefined);
+ assert.equal(p.movies[0].email,undefined);
+ assert.equal(p.movies[0].ownerKey,undefined);
+ assert.equal(p.movies[0].rating,8);
+});
+test('playlist copies are independent and deduplicated',()=>{
+ const source=cleanPlaylist({name:'Original',movies:[a,a]});
+ const copy=cleanPlaylist(source);copy.name='Minha';copy.movies[0].title='Outro';copy.movies[0].genres.push(35);
+ assert.equal(source.name,'Original');assert.equal(source.movies.length,1);
+ assert.equal(source.movies[0].title,'Duna');assert.deepEqual(source.movies[0].genres,[878]);
+ assert.throws(()=>cleanPlaylist({name:'X',movies:[{id:-1,type:'movie',title:'bad'}]}));
+});
