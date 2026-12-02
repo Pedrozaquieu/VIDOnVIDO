@@ -278,3 +278,51 @@ footer span:last-child{margin-left:auto;white-space:nowrap;color:#c8bccf}
 .playlist-heading>div:first-child{flex:1;min-width:220px}
 .playlist-heading>.actions{max-width:540px}
 .playlist-heading p{font-size:.875rem;max-width:650px;margin:12px 0}
+
+/* Compact navigation: only the filter row stays above the collection. */
+html{scroll-padding-top:76px}
+header{padding-left:82px}
+main{padding-left:82px}
+.menu-toggle{position:fixed;left:18px;top:12px;z-index:15;background:#1c1823;border:1px solid #44394f;box-shadow:0 4px 16px #0004}
+.menu-toggle:hover{background:#30263c}
+.catalog-controls{padding:8px 0;margin-bottom:0;overflow:visible;top:0}
+.catalog-controls .toolbar{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(80px,.65fr) minmax(100px,.85fr) minmax(100px,.85fr) minmax(140px,1.15fr) 36px 48px;gap:8px;margin:0;align-items:center}
+.catalog-controls .toolbar input[type=search]{width:100%;min-width:0;flex-basis:auto;font-size:.875rem;height:44px;padding:10px 12px}
+.catalog-controls .toolbar select{width:100%;min-width:0;max-width:none;height:44px;font-size:.875rem;padding:10px 28px 10px 8px;text-overflow:ellipsis}
+.catalog-controls .toolbar>button{padding:10px 6px;height:44px}
+.catalog-controls+.meta-line{margin:10px 0 18px;min-height:30px}
+.catalog-controls+.meta-line .view-tools{width:auto;margin-left:auto}
+.density-control{position:relative;justify-self:end}
+#density-toggle{display:flex;align-items:center;justify-content:center;gap:9px;min-width:48px;height:44px;padding:10px 8px;color:var(--gold);background:transparent}
+.density-chevron{display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+#density-toggle[aria-expanded="true"] .density-chevron{transform:rotate(225deg);margin-top:4px}
+#density-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:12;width:168px;padding:16px;background:#211a2b;border:1px solid #594768;border-radius:10px;box-shadow:0 16px 45px #0009}
+.density-title{display:block;font-size:.8125rem;color:var(--ink);margin-bottom:14px}
+.density-track{display:flex;justify-content:center;gap:16px;height:156px}
+#density-range{writing-mode:vertical-lr;direction:rtl;appearance:auto;width:28px;height:156px;min-width:28px;margin:0;padding:0;border:0;accent-color:var(--gold);background:transparent;cursor:ns-resize}
+.density-stops{display:flex;flex-direction:column;justify-content:space-between}
+.density-stops button{font-size:.875rem;line-height:1;padding:4px 12px;background:transparent;color:var(--ink);border-radius:4px}
+.density-stops button:hover{background:#44314e;color:var(--gold)}
+.density-hint{display:block;font-size:.75rem;line-height:1.6;color:var(--muted);margin-top:16px}
+@media(min-width:1700px){header,main{padding-left:max(82px,5vw)}}
+@media(max-width:900px){
+ .catalog-controls .toolbar{grid-template-columns:minmax(100px,1fr) minmax(84px,.7fr) minmax(100px,1fr) 36px 48px}
+ .catalog-controls .toolbar input[type=search]{grid-column:1/3}
+ .catalog-controls .toolbar select[name=type]{grid-column:3/6}
+ .catalog-controls .toolbar select[name=status],.catalog-controls .toolbar select[name=genre],.catalog-controls .toolbar select[name=sort]{grid-column:auto}
+}
+@media(max-width:520px){
+ header{padding-left:62px}main{padding-left:62px;padding-right:12px}
+ .menu-toggle{left:8px;top:10px;width:42px;height:42px}
+ .catalog-controls .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px 44px;gap:3px}
+ .catalog-controls .toolbar input[type=search]{grid-column:1/3;font-size:1rem}
+ .catalog-controls .toolbar select[name=type]{grid-column:3/5}
+ .catalog-controls .toolbar select[name=status]{grid-column:1/3}
+ .catalog-controls .toolbar select[name=genre]{grid-column:3/5}
+ .catalog-controls .toolbar select[name=sort]{grid-column:1/3}
+ .catalog-controls .toolbar select{padding-left:4px;font-size:.875rem}
+ .catalog-controls+.meta-line{flex-wrap:wrap;gap:4px}
+ .catalog-controls+.meta-line .view-tools{margin-left:0}
+ .header-brand{font-size:24px}
+ #header-add{padding:8px;font-size:.8125rem}
+}
