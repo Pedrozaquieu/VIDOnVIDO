@@ -2,3 +2,6 @@ dist/
 .openai/
 node_modules/
 .env*
+
+node_modules/
+auth-client.bundle.js

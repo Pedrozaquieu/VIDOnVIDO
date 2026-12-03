@@ -1,1 +1,18 @@
-{"name": "vidonvido", "version": "1.0.0", "private": true, "type": "module", "scripts": {"test": "node --test tests.mjs backend-tests.mjs", "check": "node --check app.js && node --check backend-client.mjs && node --check backend-config.mjs"}}
+{
+  "name": "vidonvido",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests.mjs backend-tests.mjs account-tests.mjs accounts-sql-tests.mjs",
+    "check": "node --check app.js && node --check backend-client.mjs && node --check backend-config.mjs && node --check account-ui.mjs && node --check auth-client.mjs",
+    "build:auth": "esbuild auth-client.mjs --bundle --format=esm --platform=browser --outfile=auth-client.bundle.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.49.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.7",
+    "esbuild": "0.25.0"
+  }
+}

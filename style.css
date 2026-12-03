@@ -470,3 +470,14 @@ main{padding-left:82px}
 
 @media(max-width:700px){.poster .fallback{font-size:clamp(1.15rem,5vw,1.8rem);overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;padding:12px}.catalog-controls .toolbar #mobile-filters-toggle{white-space:nowrap;font-size:13px}}
 .playlist-covers:empty{display:none}
+
+/* Account entry shares the cinema identity, with a touch-friendly form. */
+.auth-locked .shell,.auth-locked .mobile-nav{display:none!important}
+.auth-locked{padding:0}
+.auth-screen{min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#30203888,transparent 65%),var(--bg)}
+.auth-card{width:100%;max-width:440px;padding:32px;background:#16121ce8;border:1px solid var(--line);border-radius:16px}
+.auth-card .brand{display:block;margin-bottom:38px}.auth-card h1{font-size:36px}.auth-card label{margin:18px 0;font-size:16px}
+.auth-card input{min-height:48px;width:100%;font-size:16px}.auth-card form>.primary{width:100%;min-height:48px;margin-top:10px}
+.auth-card [role=status]{font-size:14px;margin:16px 0 0;overflow-wrap:anywhere;color:var(--gold)}
+.auth-links{display:flex;gap:8px;justify-content:space-between;margin:20px 0}.auth-links button{background:none;padding:8px 0;min-height:44px;color:var(--purple)}
+@media(max-width:520px){.auth-screen{padding:16px}.auth-card{padding:24px 20px}.auth-card h1{font-size:30px}.auth-card .brand{font-size:34px}}

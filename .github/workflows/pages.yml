@@ -21,12 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm test && npm run check
+      - run: npm ci --ignore-scripts
+      - run: npm test && npm run check && npm run build:auth
       - uses: actions/configure-pages@v5
       - name: Preparar site
         run: |
           mkdir dist
-          cp index.html style.css app.js core.mjs backend-config.mjs backend-client.mjs playlists.mjs icon.svg dist/
+          cp index.html style.css app.js core.mjs backend-config.mjs backend-client.mjs playlists.mjs icon.svg account-ui.mjs account-utils.mjs auth-client.bundle.js dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
