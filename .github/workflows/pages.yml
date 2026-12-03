@@ -27,7 +27,7 @@ jobs:
       - name: Preparar site
         run: |
           mkdir dist
-          cp index.html style.css app.js core.mjs backend-config.mjs backend-client.mjs playlists.mjs icon.svg account-ui.mjs account-utils.mjs auth-client.bundle.js dist/
+          cp index.html style.css app.js core.mjs backend-config.mjs backend-client.mjs playlists.mjs icon.svg catalog-sync.mjs account-ui.mjs account-utils.mjs auth-client.bundle.js dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

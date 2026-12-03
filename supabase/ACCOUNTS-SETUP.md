@@ -26,7 +26,7 @@ Em Settings da função, deixe **Verify JWT with legacy secret** desligado: o vi
 
 ## 4. Validar antes de exigir login
 
-Em uma cópia local de teste, habilite `accountsEnabled: true` em `backend-config.mjs` e execute `npm ci`, `npm run build:auth`. O frontend deve ser servido junto de `account-ui.mjs`, `account-utils.mjs` e `auth-client.bundle.js`. A origem de teste precisa ser explicitamente autorizada no CORS da função; não use wildcard.
+Em uma cópia local de teste, habilite `accountsEnabled: true` em `backend-config.mjs` e execute `npm ci`, `npm run build:auth`. O frontend deve ser servido junto de `account-ui.mjs`, `account-utils.mjs`, `catalog-sync.mjs` e `auth-client.bundle.js`. A origem de teste precisa ser explicitamente autorizada no CORS da função; não use wildcard.
 
 Teste com duas contas próprias:
 
@@ -44,6 +44,12 @@ Depois da validação, altere apenas `accountsEnabled` para `true`, faça push e
 - Contas reais no Supabase Auth; senha nunca é salva pelo app.
 - Sessão persistente e renovação automática pelo SDK. Revogação, limpeza do navegador, modo privado ou políticas do servidor podem exigir entrar novamente.
 - Perfil e e-mail protegidos no servidor. Username não editável nesta etapa.
-- Catálogo e playlists continuam locais, agora em chaves separadas por ID da conta. Não há sincronização entre aparelhos ainda. O backup local antigo fica preservado e só é incorporado por ação explícita.
+- Catálogo, status, notas, títulos editados, playlists e seus controles de compartilhamento são persistidos no Supabase por conta. O site carrega a nuvem ao entrar e verifica atualizações a cada 15 segundos enquanto visível, ao voltar à janela e ao recuperar conexão. O catálogo antigo só é incorporado por ação explícita.
 - Links de playlists existentes ficam preservados no servidor; ao exigir login, o destinatário precisará entrar para abrir o site. Acesso público sem conta pode ser adicionado separadamente.
-- Separação local não é criptografia contra alguém com acesso ao armazenamento do próprio aparelho. A sincronização futura deve usar RLS também para filmes e playlists.
+- Separação local não é criptografia contra alguém com acesso ao armazenamento do próprio aparelho. A tabela vnv_catalogs tem RLS e RPCs que usam exclusivamente auth.uid(). Escritas usam revisão esperada para rejeitar sobrescritas por versões antigas. Pendências de rede ficam no aparelho até o envio; conflitos devem ser exportados antes de escolher a versão da nuvem.
+
+## Teste obrigatório de sincronização
+
+Após preparar banco e função, use a mesma conta em dois navegadores/aparelhos: adicione um filme, altere status e nota, crie/renomeie uma playlist e confira no segundo. Exclua um item e confira novamente. O indicador deve mostrar **Salvo na nuvem** antes de fechar. Abra duas versões desatualizadas e altere ambas: a segunda escrita deve avisar conflito, nunca apagar a primeira silenciosamente. Em Configurações, exporte as pendências antes de escolher **Usar versão da nuvem**. O JSON exportado contém snapshots `pending[].db`, que podem ser separados em um backup padrão para restauração manual. Limite inicial de 5 MB por acervo; falhas de tamanho ou rede preservam as pendências localmente.
+
+O mesmo `accounts.sql` agora inclui tudo. Como ainda não foi executado, use a versão atual completa. Não é necessário executar uma versão antiga primeiro.

@@ -5,6 +5,7 @@ const escape=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 export const dataKey=()=>currentUser?accountStorageKey(currentUser.id):'vnv-data';
 export const ownersKey=()=>currentUser?accountStorageKey(currentUser.id,'share-owners'):'vnv-share-owners';
 export const accountUser=()=>currentUser;
+export async function accountRpc(name,args){const {data,error}=await client.supabase.rpc(name,args);if(error)throw error;return data;}
 export async function signOutAccount(){
  const {error}=await client.supabase.auth.signOut({scope:'local'});
  if(error)throw Error('Não foi possível sair agora. Confira a conexão e tente novamente.');
@@ -53,5 +54,5 @@ export async function initializeAccounts(){
 }
 export function accountSettingsHTML(){
  if(!currentUser)return '';
- return `<div class="panel"><div class="eyebrow">SUA CONTA</div><h2>@${escape(currentUser.user_metadata?.username)}</h2><p>${escape(currentUser.email)}</p><p>Seu acervo desta conta fica separado neste navegador. A sincronização entre aparelhos ainda não está disponível.</p><div class="actions"><button id="import-legacy-account">Importar catálogo anterior deste navegador</button><button id="account-signout">Sair da conta</button></div><p class="note">Sair encerra o acesso neste navegador. Seu acervo local não é apagado.</p></div>`;
+ return `<div class="panel"><div class="eyebrow">SUA CONTA</div><h2>@${escape(currentUser.user_metadata?.username)}</h2><p>${escape(currentUser.email)}</p><p>Seu acervo e suas playlists ficam na sua conta e são sincronizados entre aparelhos.</p><p id="sync-status" role="status"></p><div class="actions"><button id="sync-retry">Sincronizar agora</button><button id="sync-backup">Exportar alterações pendentes</button><button id="sync-cloud">Usar versão da nuvem…</button></div><div class="actions"><button id="import-legacy-account">Importar catálogo anterior deste navegador</button><button id="account-signout">Sair da conta</button></div><p class="note">Sair encerra o acesso neste navegador. Seu acervo na nuvem não é apagado.</p></div>`;
 }

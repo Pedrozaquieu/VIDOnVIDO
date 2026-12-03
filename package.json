@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests.mjs backend-tests.mjs account-tests.mjs accounts-sql-tests.mjs",
-    "check": "node --check app.js && node --check backend-client.mjs && node --check backend-config.mjs && node --check account-ui.mjs && node --check auth-client.mjs",
+    "test": "node --test tests.mjs backend-tests.mjs account-tests.mjs accounts-sql-tests.mjs catalog-sync-tests.mjs",
+    "check": "node --check app.js && node --check backend-client.mjs && node --check backend-config.mjs && node --check account-ui.mjs && node --check auth-client.mjs && node --check catalog-sync.mjs",
     "build:auth": "esbuild auth-client.mjs --bundle --format=esm --platform=browser --outfile=auth-client.bundle.js"
   },
   "dependencies": {
